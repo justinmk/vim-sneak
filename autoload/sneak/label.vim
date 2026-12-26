@@ -54,11 +54,12 @@ func! s:restore_conceal_matches() abort
   let s:orig_conceal_matches = []
 endf
 
-func! sneak#label#to(s, v, label) abort
+func! sneak#label#to(s, v, label, ...) abort
   let seq = ""
+  let is_op = a:0 && a:1
   let flip_next_labels_keys = g:sneak_opt.absolute_dir ? 0 : a:s._reverse
   while 1
-    let choice = s:do_label(a:s, a:v, a:s._reverse, a:label, flip_next_labels_keys)
+    let choice = s:do_label(a:s, a:v, a:s._reverse, a:label, flip_next_labels_keys, is_op)
     let seq .= choice
     if choice =~# "^\<S-Tab>\\|\<BS>$"
       call a:s.init(a:s._input, a:s._repeatmotion, flip_next_labels_keys ? 0 : 1)
@@ -70,7 +71,7 @@ func! sneak#label#to(s, v, label) abort
   endwhile
 endf
 
-func! s:do_label(s, v, reverse, label, flip_next_labels_keys) abort "{{{
+func! s:do_label(s, v, reverse, label, flip_next_labels_keys, is_op) abort "{{{
   let w = winsaveview()
   call s:before()
   let search_pattern = (a:s.prefix).(a:s.search).(a:s.get_onscreen_searchpattern(w))
@@ -121,7 +122,9 @@ func! s:do_label(s, v, reverse, label, flip_next_labels_keys) abort "{{{
   elseif (strlen(g:sneak_opt.label_esc) && choice ==# g:sneak_opt.label_esc)
         \ || -1 != index(["\<Esc>", "\<C-c>"], choice)
     return "\<Esc>"  " Exit label-mode.
-  elseif !mappedtoNext && !has_key(s:matchmap, choice)  " Fallthrough: press _any_ invalid key to escape.
+  elseif !has_key(s:matchmap, choice)
+        \ && (!mappedtoNext || (!a:is_op && stridx(g:sneak#target_labels, choice) < 0))
+    " Repeat keys that are not labels use the normal repeat mapping.
     call sneak#util#removehl()
     call feedkeys(choice)  " Exit label-mode, fall through to Vim.
     return ""

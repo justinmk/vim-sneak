@@ -220,7 +220,7 @@ func! sneak#to(op, input, inputlen, count, register, repeatmotion, reverse, incl
   " If a:label is a string set it as the target, without prompting.
   let label = a:label !~# '[012]' ? a:label : ''
   let target = (2 == a:label || !empty(label) || (a:label && g:sneak_opt.label && (is_op || s.hasmatches(1)))) && !max(bounds)
-        \ ? sneak#label#to(s, is_v, label) : ""
+        \ ? sneak#label#to(s, is_v, label, is_op) : ""
 
   if nudge
     call sneak#util#nudge(a:reverse) "undo nudge for t
